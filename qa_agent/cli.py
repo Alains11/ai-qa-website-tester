@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from qa_agent.agent import run_qa
 from qa_agent.dashboard import serve
 from qa_agent.guardrails import GuardrailError
 from qa_agent.reporter import write_report
+from qa_agent.schedule import CadenceConfig, evaluate, load_runs
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,6 +29,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--allow-destructive", action="store_true")
     run.add_argument("--output-dir", default="reports")
 
+    sched = sub.add_parser("schedule", help="Check scheduled verification cadence")
+    sched.add_argument("--config", required=True, help="Cadence config JSON")
+    sched.add_argument("--state", default="schedule-state.json", help="Run records JSON")
+    sched.add_argument("--now", default=None, help="ISO timestamp override (testing)")
+
     dash = sub.add_parser("dashboard", help="Serve the stdlib dashboard")
     dash.add_argument("--reports-dir", default="reports")
     dash.add_argument("--port", type=int, default=8081)
@@ -34,6 +42,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "schedule":
+        now = datetime.fromisoformat(args.now) if args.now else datetime.now().astimezone()
+        decisions = evaluate(
+            CadenceConfig.load(Path(args.config)), load_runs(Path(args.state)), now
+        )
+        print(json.dumps([vars(d) for d in decisions], indent=2))
+        return 0
     if args.command == "dashboard":
         print(f"Dashboard at http://localhost:{args.port}")
         serve(Path(args.reports_dir), args.port)
