@@ -1,11 +1,11 @@
 """Cadence slots, stuck-check, backup trigger, no parallel duplicates."""
 
-from datetime import datetime, time, timezone
+from datetime import UTC, datetime, time
 
 from qa_agent.cli import main
 from qa_agent.schedule import CadenceConfig, RunRecord, Slot, evaluate
 
-NOW = datetime(2026, 12, 30, 12, 45, tzinfo=timezone.utc)  # Wednesday
+NOW = datetime(2026, 12, 30, 12, 45, tzinfo=UTC)  # Wednesday
 SLOT = Slot(name="midday", at=time(12, 0), stuck_after_minutes=30)
 CONFIG = CadenceConfig(slots=[SLOT])
 INSTANCE = "midday@2026-12-30"
@@ -16,12 +16,12 @@ def actions(runs: list[RunRecord], now: datetime = NOW) -> dict[str, str]:
 
 
 def test_due_slot_no_run_runs_primary() -> None:
-    now = datetime(2026, 12, 30, 12, 5, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 30, 12, 5, tzinfo=UTC)
     assert actions([], now)[INSTANCE] == "run_primary"
 
 
 def test_not_due_before_slot() -> None:
-    now = datetime(2026, 12, 30, 11, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 30, 11, 0, tzinfo=UTC)
     assert actions([], now)[INSTANCE] == "not_due"
 
 
