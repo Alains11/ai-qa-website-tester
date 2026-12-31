@@ -13,6 +13,7 @@ from qa_agent.dashboard import serve
 from qa_agent.guardrails import GuardrailError
 from qa_agent.reporter import write_report
 from qa_agent.schedule import CadenceConfig, evaluate, load_runs
+from qa_agent.traces import export_report_traces
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,6 +29,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--dry-run", action="store_true")
     run.add_argument("--allow-destructive", action="store_true")
     run.add_argument("--output-dir", default="reports")
+    run.add_argument(
+        "--traces-output",
+        "--export-traces",
+        dest="traces_output",
+        default=None,
+        help="Also export findings as suite trace JSONL to this path",
+    )
 
     sched = sub.add_parser("schedule", help="Check scheduled verification cadence")
     sched.add_argument("--config", required=True, help="Cadence config JSON")
@@ -70,6 +78,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Report: {json_path}")
     print(f"Report: {md_path}")
     print(f"Findings: {len(report.findings)}")
+    if args.traces_output:
+        count = export_report_traces(report, Path(args.traces_output))
+        print(f"Traces: {args.traces_output} ({count} finding traces)")
     return 0
 
 

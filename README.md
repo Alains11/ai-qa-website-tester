@@ -90,12 +90,24 @@ ai-qa run \
 | `--allow-host <host>` | Restrict browser navigation strictly to approved host(s) (prevents off-site drift). |
 | `--dry-run` | Plan and validate guardrail rules without executing live actions. |
 | `--allow-destructive` | Explicitly permit potentially destructive actions (disabled by default). |
+| `--traces-output <path>` | Also export findings as suite trace JSONL (alias `--export-traces`). |
 
 ### Outputs
 Each run writes structured artifacts to `./reports/<run-id>/`:
 - `report.json` — Machine-readable summary, step records, findings, and screenshot references (ready for CI gates or downstream ingestion by `ai-model-retrain-pipeline`).
 - `report.md` — PR- and GitHub-Issue-ready Markdown report with severity counts, reproduction steps, and error context.
 - `screenshots/` — Desktop and mobile viewport captures for visual diff inspection.
+- With `--traces-output <path>`, findings are also written as trace JSONL (below).
+
+---
+
+## Suite Traces (Verify Pillar)
+
+All six suite repos share one JSONL trace contract (`qa_agent/traces.py`): each event has exactly `trace_id` (uuid4 hex), `repo`, `pillar` (`operate`\|`verify`\|`govern`), `event` (dotted), `severity` (`debug`\|`info`\|`warning`\|`error`\|`critical`, default `info`), `payload` (dict), and `timestamp` (ISO-8601 UTC). Helpers: `make_trace`, `validate_trace`, `emit_trace` (append JSONL), `read_traces`.
+
+This repo is the **verify** pillar. Report findings export as `finding.reported` traces (`report_to_traces` / `export_report_traces`, or `ai-qa run --traces-output traces.jsonl`), with finding severities mapped rank-for-rank (`critical`→`critical`, `high`→`error`, `medium`→`warning`, `low`→`info`, `info`→`debug`) and a payload carrying `category`, `message`, `url`, and `run_id`.
+
+Inbound, `qa_agent.regression.intake_regression_trigger` consumes an **operate** trace (dict or JSONL path) and decides — using the cadence logic in `qa_agent/schedule.py` — to `run_now`, `schedule` for the next due slot, `skip_duplicate_active` (a run is already queued/running; never a parallel duplicate), or `ignore_non_operate`.
 
 ---
 
@@ -138,6 +150,9 @@ qa_agent/
 ├── llm.py            # Local-first provider abstraction (`stub` and `ollama`) + action parsing
 ├── agent.py          # Agentic crawl loop tying together planner, guardrails, and checks
 ├── reporter.py       # PR / GitHub-Issue-ready Markdown and JSON report writers
+├── traces.py         # Suite trace contract (JSONL) + findings export as verify traces
+├── regression.py     # Operate-trace regression trigger intake via cadence logic
+├── schedule.py       # Verification cadence slots, stuck-check, backup runner
 └── dashboard.py      # Stdlib HTTP dashboard on :8081 with automatic demo-data fallback
 ```
 
@@ -154,7 +169,7 @@ mypy qa_agent
 pytest
 ```
 
-- **Unit test suite:** **25 unit tests** covering guardrails, browser/check logic, LLM/stub provider parsing, report generation, dashboard API/demo fallback, and CLI flag handling.
+- **Unit test suite:** **91 unit tests** covering guardrails, browser/check logic, LLM/stub provider parsing, report generation, dashboard API/demo fallback, cadence scheduling, the suite trace contract/findings export, regression trigger intake, and CLI flag handling.
 - **CI-safe by default:** Run `ai-qa run --provider stub --dry-run` in pull-request pipelines without requiring live LLM services or external API keys.
 
 ---
