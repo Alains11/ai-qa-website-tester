@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -47,7 +47,7 @@ def test_make_trace_explicit_values_and_datetime_timestamp() -> None:
         severity="warning",
         payload={"url": "https://staging.example.com"},
         trace_id="abc123",
-        timestamp=datetime(2026, 12, 31, 4, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 12, 31, 4, 0, tzinfo=UTC),
     )
     assert trace == {
         "trace_id": "abc123",

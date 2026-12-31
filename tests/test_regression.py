@@ -1,6 +1,6 @@
 """Regression trigger intake from operate traces via cadence logic."""
 
-from datetime import datetime, time, timezone
+from datetime import UTC, datetime, time
 from pathlib import Path
 
 import pytest
@@ -27,7 +27,7 @@ def _operate(**payload: object) -> dict:
 
 
 def _at(hour: int, minute: int = 0) -> datetime:
-    return datetime(2026, 12, 30, hour, minute, tzinfo=timezone.utc)
+    return datetime(2026, 12, 30, hour, minute, tzinfo=UTC)
 
 
 def test_operate_trace_no_config_runs_now() -> None:
@@ -80,7 +80,7 @@ def test_completed_today_schedules_next_occurrence() -> None:
     runs = [RunRecord("midday", INSTANCE, "completed", completed_at=_at(12, 10))]
     decision = intake_regression_trigger(_operate(), config=CONFIG, runs=runs, now=_at(13))
     assert decision.action == "schedule"
-    assert decision.scheduled_for == datetime(2026, 12, 31, 12, tzinfo=timezone.utc)
+    assert decision.scheduled_for == datetime(2026, 12, 31, 12, tzinfo=UTC)
     assert decision.instance == "midday@2026-12-31"
 
 
@@ -89,7 +89,7 @@ def test_weekday_slot_not_today_schedules_next_occurrence() -> None:
     decision = intake_regression_trigger(_operate(), config=config, runs=[], now=_at(13))
     assert decision.action == "schedule"
     # Wed 2026-12-30 -> Fri 2027-01-01 19:00 UTC.
-    assert decision.scheduled_for == datetime(2027, 1, 1, 19, tzinfo=timezone.utc)
+    assert decision.scheduled_for == datetime(2027, 1, 1, 19, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("status", ["running", "queued"])

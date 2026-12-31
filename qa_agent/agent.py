@@ -5,7 +5,7 @@ from __future__ import annotations
 import urllib.error
 import urllib.request
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from qa_agent.checks import check_html, check_status_code
 from qa_agent.guardrails import GuardrailError, Guardrails
@@ -29,7 +29,7 @@ def run_qa(
         dry_run=dry_run,
     )
     guardrails.check_url(url)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
     report = Report(
         run_id=f"run-{stamp}-{uuid.uuid4().hex[:6]}",
         url=url,

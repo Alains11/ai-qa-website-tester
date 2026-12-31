@@ -46,7 +46,7 @@ Keeping each repository focused on one clear lane prevents drift and duplicate i
 ## Quickstart
 
 ### 1. Install
-Requires **Python 3.10+**.
+Requires **Python 3.12+**.
 
 ```bash
 git clone https://github.com/Alains11/ai-qa-website-tester.git

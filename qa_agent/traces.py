@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -54,8 +54,8 @@ FINDING_SEVERITY_TO_TRACE: dict[str, str] = {
 
 def _format_timestamp(value: datetime) -> str:
     if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _parse_timestamp(value: str) -> datetime:
@@ -64,7 +64,7 @@ def _parse_timestamp(value: str) -> datetime:
         text = text[:-1] + "+00:00"
     parsed = datetime.fromisoformat(text)
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+        parsed = parsed.replace(tzinfo=UTC)
     return parsed
 
 
@@ -79,7 +79,7 @@ def make_trace(
 ) -> dict[str, Any]:
     """Build one validated trace dict in canonical field order."""
     if timestamp is None:
-        stamp = _format_timestamp(datetime.now(timezone.utc))
+        stamp = _format_timestamp(datetime.now(UTC))
     elif isinstance(timestamp, datetime):
         stamp = _format_timestamp(timestamp)
     else:
